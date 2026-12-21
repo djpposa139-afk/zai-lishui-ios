@@ -29,11 +29,11 @@ public class ZlsSpeechCaptionsPlugin: CAPInstancePlugin, CAPBridgedPlugin {
     public let identifier = "ZlsSpeechCaptionsPlugin"
     public let jsName = "ZlsSpeechCaptions"
     public let pluginMethods: [CAPPluginMethod] = [
-        CAPPluginMethod(#selector(checkPermissions(_:)), returnType: .promise),
-        CAPPluginMethod(#selector(requestPermissions(_:)), returnType: .promise),
-        CAPPluginMethod(#selector(start(_:)), returnType: .promise),
-        CAPPluginMethod(#selector(stop(_:)), returnType: .promise),
-        CAPPluginMethod(#selector(openAppSettings(_:)), returnType: .promise)
+        CAPPluginMethod(name: "checkPermissions", returnType: .promise),
+        CAPPluginMethod(name: "requestPermissions", returnType: .promise),
+        CAPPluginMethod(name: "start", returnType: .promise),
+        CAPPluginMethod(name: "stop", returnType: .promise),
+        CAPPluginMethod(name: "openAppSettings", returnType: .promise)
     ]
 
     private let recognizer = SFSpeechRecognizer(locale: Locale(identifier: "zh-CN"))
@@ -55,11 +55,11 @@ public class ZlsSpeechCaptionsPlugin: CAPInstancePlugin, CAPBridgedPlugin {
 
     // MARK: - 权限
 
-    @objc func checkPermissions(_ call: CAPPluginCall) {
+    @objc public override func checkPermissions(_ call: CAPPluginCall) {
         call.resolve(permissionState())
     }
 
-    @objc func requestPermissions(_ call: CAPPluginCall) {
+    @objc public override func requestPermissions(_ call: CAPPluginCall) {
         requestAllPermissions { [weak self] _ in
             call.resolve(self?.permissionState() ?? [:])
         }
