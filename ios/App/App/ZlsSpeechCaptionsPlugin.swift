@@ -29,11 +29,11 @@ public class ZlsSpeechCaptionsPlugin: CAPInstancePlugin, CAPBridgedPlugin {
     public let identifier = "ZlsSpeechCaptionsPlugin"
     public let jsName = "ZlsSpeechCaptions"
     public let pluginMethods: [CAPPluginMethod] = [
-        CAPPluginMethod(name: "checkPermissions", returnType: .promise),
-        CAPPluginMethod(name: "requestPermissions", returnType: .promise),
-        CAPPluginMethod(name: "start", returnType: .promise),
-        CAPPluginMethod(name: "stop", returnType: .promise),
-        CAPPluginMethod(name: "openAppSettings", returnType: .promise)
+        CAPPluginMethod(name: "checkPermissions", returnType: "promise"),
+        CAPPluginMethod(name: "requestPermissions", returnType: "promise"),
+        CAPPluginMethod(name: "start", returnType: "promise"),
+        CAPPluginMethod(name: "stop", returnType: "promise"),
+        CAPPluginMethod(name: "openAppSettings", returnType: "promise")
     ]
 
     private let recognizer = SFSpeechRecognizer(locale: Locale(identifier: "zh-CN"))
