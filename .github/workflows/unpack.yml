@@ -1,0 +1,61 @@
+name: Unpack source
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack and commit
+        run: |
+          set -eux
+          ZIP="zai-lishui-ios-1.0.77-build94-source.zip"
+          test -f "$ZIP"
+          rm -rf /tmp/unpacked /tmp/keep-workflows /tmp/workflow-update-*.txt
+          mkdir -p /tmp/unpacked
+          unzip -q "$ZIP" -d /tmp/unpacked
+          SRC=/tmp/unpacked
+          if [ ! -e "$SRC/package.json" ] && [ ! -e "$SRC/capacitor.config.ts" ] && [ ! -d "$SRC/ios" ]; then
+            for d in /tmp/unpacked/*/; do
+              if [ -e "${d}package.json" ] || [ -d "${d}ios" ] || [ -e "${d}capacitor.config.ts" ]; then SRC="${d%/}"; break; fi
+            done
+          fi
+          echo "SRC=$SRC"
+          ls -la "$SRC"
+          test -d "$SRC/ios"
+          test -e "$SRC/package.json"
+          rm -rf "$SRC/.git" "$SRC/__MACOSX"
+          mkdir -p /tmp/keep-workflows
+          cp -a .github/workflows/. /tmp/keep-workflows/
+          if [ -d "$SRC/.github/workflows" ]; then
+            for f in "$SRC"/.github/workflows/*; do
+              [ -f "$f" ] || continue
+              base=$(basename "$f")
+              if [ ! -f "/tmp/keep-workflows/$base" ] || ! cmp -s "$f" "/tmp/keep-workflows/$base"; then
+                cp "$f" "/tmp/workflow-update-$base.txt"
+                echo "Workflow differs or new: $base"
+              else
+                echo "Workflow unchanged: $base"
+              fi
+            done
+          fi
+          find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          cp -a "$SRC"/. .
+          rm -rf .github/workflows __MACOSX
+          mkdir -p .github/workflows
+          cp -a /tmp/keep-workflows/. .github/workflows/
+          for f in /tmp/workflow-update-*.txt; do if [ -e "$f" ]; then cp "$f" .; fi; done
+          find . -name .DS_Store -delete
+          rm -f "$ZIP"
+          grep -m1 '"version"' package.json || true
+          grep -R -m5 -E 'MARKETING_VERSION|CURRENT_PROJECT_VERSION' ios/App/App.xcodeproj/project.pbxproj || true
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git add -f workflow-update-*.txt 2>/dev/null || true
+          git status --short | head -n 200
+          git diff --cached --stat | tail -n 50
+          if git diff --cached --quiet; then echo "No changes"; exit 0; fi
+          git commit -m "Update iOS source to 1.0.77 build94"
+          git push
