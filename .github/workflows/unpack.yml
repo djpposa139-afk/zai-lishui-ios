@@ -4,7 +4,7 @@ permissions:
   contents: write
 jobs:
   patch:
-    runs-on: ubuntu-latest
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
       - name: Patch and commit
@@ -13,18 +13,8 @@ jobs:
           python3 - <<'PY'
           f='ios/App/App/ZlsSpeechCaptionsPlugin.swift'
           s=open(f,encoding='utf-8').read()
-          pairs=[
-           ('CAPPluginMethod(#selector(checkPermissions(_:))','CAPPluginMethod(name: "checkPermissions"'),
-           ('CAPPluginMethod(#selector(requestPermissions(_:))','CAPPluginMethod(name: "requestPermissions"'),
-           ('CAPPluginMethod(#selector(start(_:))','CAPPluginMethod(name: "start"'),
-           ('CAPPluginMethod(#selector(stop(_:))','CAPPluginMethod(name: "stop"'),
-           ('CAPPluginMethod(#selector(openAppSettings(_:))','CAPPluginMethod(name: "openAppSettings"'),
-           ('@objc func checkPermissions','@objc public override func checkPermissions'),
-           ('@objc func requestPermissions','@objc public override func requestPermissions'),
-          ]
-          for a,b in pairs:
-              assert s.count(a)==1, (a,s.count(a))
-              s=s.replace(a,b)
+          assert s.count('returnType: .promise')==5, s.count('returnType: .promise')
+          s=s.replace('returnType: .promise','returnType: "promise"')
           open(f,'w',encoding='utf-8').write(s)
           print('patched')
           PY
@@ -32,5 +22,5 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add ios/App/App/ZlsSpeechCaptionsPlugin.swift
           git diff --cached
-          git commit -m "Fix Swift plugin method registration for Capacitor"
+          git commit -m "Fix CAPPluginMethod returnType for Capacitor 6"
           git push
