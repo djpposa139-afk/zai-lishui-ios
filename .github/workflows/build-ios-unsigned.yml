@@ -2,7 +2,7 @@ name: Build iOS unsigned IPA
 on:
   workflow_dispatch:
   push:
-    paths: ["ios/**", "www/**", "capacitor.config.ts", "package.json"]
+    paths: ["ios/**", "www/**", "capacitor.config.ts", "package.json", ".github/workflows/build-ios-unsigned.yml"]
 jobs:
   build:
     runs-on: macos-latest
@@ -12,6 +12,13 @@ jobs:
         with: { node-version: 20 }
       - run: npm install
       - run: npx cap sync ios
+      - name: Validate version and native bridge
+        run: |
+          grep -q "MARKETING_VERSION = 1.0.77;" ios/App/App.xcodeproj/project.pbxproj
+          grep -q "CURRENT_PROJECT_VERSION = 94;" ios/App/App.xcodeproj/project.pbxproj
+          test -f ios/App/App/public/ios-bridge.js
+          node --check ios/App/App/public/ios-bridge.js
+          grep -q "window.Capacitor" ios/App/App/public/ios-bridge.js
       - name: Inject iOS bridge
         run: |
           python3 - <<'PY'
