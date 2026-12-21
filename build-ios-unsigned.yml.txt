@@ -1,0 +1,36 @@
+name: Build iOS unsigned IPA
+on:
+  workflow_dispatch:
+  push:
+    paths: ["ios/**", "www/**", "capacitor.config.ts", "package.json"]
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm install
+      - run: npx cap sync ios
+      - name: Inject iOS bridge
+        run: |
+          python3 - <<'PY'
+          f='ios/App/App/public/index.html'; s=open(f,encoding='utf-8').read()
+          if 'ios-bridge.js' not in s:
+              s=s.replace('</head>','<script src="ios-bridge.js"></script></head>',1)
+              open(f,'w',encoding='utf-8').write(s)
+          PY
+      - name: Build unsigned app
+        run: |
+          cd ios/App
+          pod install
+          xcodebuild -workspace App.xcworkspace -scheme App -configuration Release \
+            -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+      - name: Package unsigned IPA
+        run: |
+          APP=$(find ios/App/build -name "App.app" -path "*Release-iphoneos*" | head -1)
+          mkdir -p Payload && cp -R "$APP" Payload/
+          zip -r zai-lishui-unsigned.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with: { name: zai-lishui-unsigned-ipa, path: zai-lishui-unsigned.ipa }
